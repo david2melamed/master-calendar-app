@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Home opens the calendar.
   async redirects() {
-    return [{ source: "/", destination: "/calendar", permanent: false }];
+    return [{ source: "/", destination: "/today", permanent: false }];
   },
   // Basic hardening: no embedding in other sites, no MIME sniffing, minimal referrers,
   // and no camera/mic/location access.

@@ -114,7 +114,6 @@ export async function syncToCalendar(item: TodoItem) {
   const g = await upsertAppEvent(
     cal,
     { mcId: mcId(item.id), title, description: "From your Master Calendar To-Do list.", start: item.dueAt, end: item.dueAt, allDay: false },
-    dateKeyET,
   );
   const values = {
     source: "todo" as const,

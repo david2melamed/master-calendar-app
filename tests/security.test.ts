@@ -70,7 +70,7 @@ describe("log redaction", () => {
   it("hides secrets and email bodies", () => {
     const out = redact({
       refresh_token: "1//abc",
-      body: "Dear David, your appointment…",
+      body: "Dear Alex, your appointment…",
       nested: { Authorization: "Bearer x", ok: "fine" },
     }) as Record<string, unknown>;
     expect(out.refresh_token).toBe("[redacted]");
@@ -94,5 +94,22 @@ describe("OAuth scopes", () => {
     const granted = PERSONAL_SCOPES.filter((s) => !s.endsWith("gmail.send"));
     expect(missingScopes("personal", granted)).toEqual(["https://www.googleapis.com/auth/gmail.send"]);
     expect(missingScopes("personal", PERSONAL_SCOPES)).toEqual([]);
+  });
+});
+
+describe("phone widget key", () => {
+  it("only the right key is accepted", async () => {
+    Object.assign(process.env, {
+      GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || "test-client-id-123",
+      GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || "test-client-secret",
+      SESSION_SECRET: process.env.SESSION_SECRET || "x".repeat(40),
+      TOKEN_ENCRYPTION_KEYS: process.env.TOKEN_ENCRYPTION_KEYS || "1:" + Buffer.alloc(32).toString("base64"),
+    });
+    const { isWidgetToken, widgetToken } = await import("@/lib/widget/token");
+    expect(widgetToken()).toHaveLength(32);
+    expect(isWidgetToken(widgetToken())).toBe(true);
+    expect(isWidgetToken(widgetToken().replace(/.$/, "_"))).toBe(false);
+    expect(isWidgetToken(null)).toBe(false);
+    expect(isWidgetToken("short")).toBe(false);
   });
 });

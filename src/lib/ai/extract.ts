@@ -4,7 +4,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { addDays } from "date-fns";
 import { env } from "@/lib/env";
-import { fmtET, inET } from "@/lib/time";
+import { appZone, fmtET, inET, zoneLabel } from "@/lib/time";
 import { HAIKU, SONNET, recordUsage } from "./budget";
 import { Extraction } from "./schema";
 
@@ -25,14 +25,14 @@ export type EmailInput = {
 
 export type AiResult = { extraction: Extraction; model: string; cost: number; refused: boolean };
 
-const SYSTEM = `You find calendar events in emails for one person: the reader of this inbox (a high-school student in the US Eastern time zone).
+const SYSTEM = `You find calendar events in emails for one person: the reader of this inbox (a student; their current time zone is given with the email).
 
 Return every event, appointment, meeting, class change, game, trip, interview, or deadline that the email tells the reader about, or that the reader is clearly expected to attend or complete.
 
 Rules:
 - Resolve relative dates ("tomorrow", "next Friday", "this Thursday") against the email's sent date, using the date table provided. Use the table; do not compute weekdays yourself.
 - Times: copy them exactly as written, 24-hour "HH:MM". If no time is stated, start_time is null. Never invent a time, and never convert time zones yourself.
-- Time zones: the reader lives in US Eastern. If a time is local to somewhere else (flights, trains and hotels list local times; "2 PM CT", "10am Pacific"), give that place's IANA zone in timezone, and give end_timezone for the end time's place (a flight's arrival city; the same zone again for an event entirely elsewhere). Leave each null when that time is Eastern.
+- Time zones: times are in the reader's time zone unless stated otherwise. If a time is local to somewhere else (flights, trains and hotels list local times; "2 PM CT", "10am Pacific"), give that place's IANA zone in timezone, and give end_timezone for the end time's place (a flight's arrival city; the same zone again for an event entirely elsewhere). Leave each null when that time is in the reader's time zone.
 - Deadlines ("due Friday", "submit by", "RSVP by", "register by"): set is_deadline true. If a deadline has a time, put it in start_time.
 - If an email changes or cancels an event it (or an earlier email) described, use action "update" or "cancel", and put the earlier event's title in refers_to.
 - Skip: past events (before the sent date), generic marketing, receipts, shipping updates, newsletters, events clearly meant for someone else, and vague "sometime" plans with no date.
@@ -49,7 +49,7 @@ function dateTable(sentAt: Date): string {
 
 function userContent(e: EmailInput): string {
   return [
-    `Sent: ${fmtET(e.sentAt, "EEEE, yyyy-MM-dd HH:mm")} (Eastern Time)`,
+    `Sent: ${fmtET(e.sentAt, "EEEE, yyyy-MM-dd HH:mm")} (reader's time zone: ${zoneLabel()}, ${appZone()})`,
     `Date table (from the sent date): ${dateTable(e.sentAt)}`,
     `From: ${e.from}`,
     `To: ${e.to}`,
@@ -62,7 +62,7 @@ function userContent(e: EmailInput): string {
 }
 
 let client: Anthropic | undefined;
-function anthropic(): Anthropic {
+export function anthropic(): Anthropic {
   const key = env().ANTHROPIC_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY is not set");
   return (client ??= new Anthropic({ apiKey: key, maxRetries: 2, timeout: 45_000 }));

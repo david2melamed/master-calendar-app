@@ -2,8 +2,8 @@ import { addDaysKey, eventDayKeys, minutesOfDayET } from "@/lib/calendar/dates";
 import type { CalendarEvent } from "@/lib/events/types";
 import { etWallTime } from "@/lib/time";
 
-/** "Pinned to the top" items: all-day events, Blackbaud due items, and to-dos. */
-export const isTopItem = (e: CalendarEvent) => e.allDay || e.source === "blackbaud" || e.source === "todo";
+/** "Pinned to the top" items: all-day events and to-dos. */
+export const isTopItem = (e: CalendarEvent) => e.allDay || e.source === "todo";
 
 /** Group events by every ET day they touch. */
 export function byDay(events: CalendarEvent[]): Map<string, CalendarEvent[]> {
@@ -20,7 +20,7 @@ export function byDay(events: CalendarEvent[]): Map<string, CalendarEvent[]> {
 
 /** All-day first, then due/to-do, then by start time, longer first. */
 export function compareEvents(a: CalendarEvent, b: CalendarEvent) {
-  const rank = (e: CalendarEvent) => (e.allDay ? 0 : e.source === "blackbaud" || e.source === "todo" ? 1 : 2);
+  const rank = (e: CalendarEvent) => (e.allDay ? 0 : e.source === "todo" ? 1 : 2);
   return (
     rank(a) - rank(b) ||
     a.start.localeCompare(b.start) ||

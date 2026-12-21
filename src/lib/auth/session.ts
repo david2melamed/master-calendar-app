@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { env } from "@/lib/env";
+import { loadAppZone } from "@/lib/zone";
 import {
   SESSION_COOKIE,
   SESSION_DAYS,
@@ -27,7 +28,9 @@ export async function destroySession() {
 
 export async function getSession(): Promise<SessionPayload | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return verifySession(token, env().SESSION_SECRET, env().ALLOWED_EMAILS);
+  const session = await verifySession(token, env().SESSION_SECRET, env().ALLOWED_EMAILS);
+  if (session) await loadAppZone(); // every signed-in page/API works in your current time zone
+  return session;
 }
 
 /** Use at the top of every page/API that shows private data (defense in depth beyond proxy.ts). */

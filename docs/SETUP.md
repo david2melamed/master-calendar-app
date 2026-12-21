@@ -113,8 +113,32 @@ You can skip this during local development, because the app uses a built-in loca
 5. Check what the AI would do without changing anything: `npm run pipeline:dry -- --since 3d` (add `--no-ai` to test only the free filters).
 
 
-## D. Blackbaud assignments feed (Phase 4)
-1. In Blackbaud: **Calendar → the feed (RSS) icon → My Calendars → ▸ Individual Filter Feeds**.
-2. Right-click **Assignments** → **Copy Link Address**.
-3. Paste it into `.env` as `BLACKBAUD_ICS_URL=<link>` and into Vercel → Environment Variables (Secret, Production), then redeploy.
-4. Treat the link like a password: anyone with it can read your assignments. If it leaks, reset it in Blackbaud and repeat these steps.
+## D. UATX (Populi) calendars
+1. In Populi: **Calendar** → the gear ⚙️ next to **My Courses**, **School Calendar** and **My Calendar** → copy each **Subscribe** link.
+2. Put them in `.env` as `UATX_COURSES_ICS_URL`, `UATX_SCHOOL_ICS_URL`, `UATX_MY_ICS_URL`, and the same three in Vercel (Sensitive), then redeploy.
+3. Treat the links like passwords. If one leaks, click **Reset Subscription URL** in Populi and repeat.
+4. Checked every hour (and when you open the app). Times in the feed are Austin time; the app converts them.
+
+## E. Phone notifications (Phase 9, ≈10 min, $0)
+Reminders before each timed event (30 min by default), sent with Web Push. Free, and no AI is used.
+
+1. **Keys:** run `npm run gen:secrets` and copy only the two `VAPID_…` lines into `.env`. In Vercel → Environment Variables, add `VAPID_PUBLIC_KEY` (plain) and `VAPID_PRIVATE_KEY` (🔒 Secret), then redeploy. Keep these keys from now on: if you change them, every phone has to turn notifications on again.
+2. **cron-job.org:** add a new job that calls `https://<your-app>.vercel.app/api/cron/reminders` **every 5 minutes**. Use the same `Authorization: Bearer <CRON_SECRET>` header as the tick job. Reminders then arrive 25–30 minutes before an event.
+3. **iPhone (iOS 16.4 or newer):** open the app in Safari → Share → **Add to Home Screen**. Open it **from the Home Screen icon** (notifications don't work in a normal Safari tab).
+4. Go to **Settings → Phone notifications → Turn on notifications** → tap **Allow**. Then tap **Send test**.
+5. To change the lead time (10/15/30/60 min), use the menu on that card. To stop, tap **Turn off** (or iPhone Settings → Notifications).
+
+## F. Chat invites for Alex & Jordan
+1. `.env` has `CONTACTS=Alex|mom|mother=<email>,Jordan|dad|father=<email>` (format: Name|nickname|nickname=email).
+2. Add the same `CONTACTS` value in Vercel (Sensitive), then redeploy. On a Mac you can copy it with:
+   `grep '^CONTACTS=' .env | cut -d= -f2- | tr -d '\n' | pbcopy`
+3. In Chat: "dinner fri 7pm with mom", "call with dad tomorrow 9am", "lunch with my parents sunday 1pm". The preview shows who gets invited; Google emails them when you tap **Add** (and a cancellation if you delete the event).
+
+## G. iPhone widget (Today's tasks)
+1. On the iPhone, install the free app **Scriptable** from the App Store.
+2. On the Mac: `npm run widget:script` (copies a ready-to-use script to the clipboard; your app address and widget key are filled in). Send it to the phone (e.g. paste into a Note, or Universal Clipboard).
+3. In Scriptable: **+** → paste → name it **Today**.
+4. Home Screen: long-press → **Edit** → **Add Widget** → Scriptable → pick a size → tap the widget → Script: **Today**.
+5. Lock Screen: long-press the Lock Screen → **Customize** → Lock Screen → add Scriptable (rectangular) → Script: **Today**.
+6. To revoke a widget key, change `VERSION` in `src/lib/widget/token.ts`, deploy, and redo step 2.
+

@@ -1,10 +1,10 @@
 import { TZDate } from "@date-fns/tz";
 import { addDays, addMonths, addYears, format, getWeek, startOfMonth, startOfWeek, startOfYear } from "date-fns";
-import { dateKeyET, etWallTime, TZ } from "@/lib/time";
+import { appZone, dateKeyET, etWallTime } from "@/lib/time";
 
 /**
  * Calendar math for the UI. The "cursor" is a date key ("YYYY-MM-DD") in
- * Eastern Time, so the calendar is correct no matter where the device is.
+ * the app time zone (see lib/time.ts), so the calendar is correct no matter where the device is.
  * Weeks start on Sunday (US convention).
  */
 export type View = "year" | "month" | "week" | "day";
@@ -12,7 +12,7 @@ export type View = "year" | "month" | "week" | "day";
 /** A TZDate at noon ET on that day (noon avoids any DST edge weirdness). */
 export const keyToDate = (k: string) => {
   const [y, m, d] = k.split("-").map(Number);
-  return new TZDate(y, m - 1, d, 12, 0, 0, 0, TZ);
+  return new TZDate(y, m - 1, d, 12, 0, 0, 0, appZone());
 };
 export const dateToKey = (d: Date) => format(d, "yyyy-MM-dd");
 export const todayKey = () => dateKeyET(Date.now());
@@ -73,7 +73,7 @@ export function titleFor(k: string, view: View): string {
 
 /** Minutes since ET midnight for an instant (wall-clock, so DST days still line up). */
 export function minutesOfDayET(iso: string | Date): number {
-  const d = new TZDate(new Date(iso).getTime(), TZ);
+  const d = new TZDate(new Date(iso).getTime(), appZone());
   return d.getHours() * 60 + d.getMinutes();
 }
 
@@ -90,13 +90,13 @@ export function eventDayKeys(e: { start: string; end: string; allDay: boolean })
 }
 
 export function fmtTime(iso: string | Date): string {
-  const d = new TZDate(new Date(iso).getTime(), TZ);
+  const d = new TZDate(new Date(iso).getTime(), appZone());
   return d.getMinutes() === 0 ? format(d, "h a") : format(d, "h:mm a");
 }
 
 export function fmtTimeRange(startIso: string, endIso: string): string {
-  const s = new TZDate(new Date(startIso).getTime(), TZ);
-  const e = new TZDate(new Date(endIso).getTime(), TZ);
+  const s = new TZDate(new Date(startIso).getTime(), appZone());
+  const e = new TZDate(new Date(endIso).getTime(), appZone());
   if (+s === +e) return fmtTime(s);
   const sameHalf = format(s, "a") === format(e, "a");
   const left = s.getMinutes() === 0 ? format(s, sameHalf ? "h" : "h a") : format(s, sameHalf ? "h:mm" : "h:mm a");

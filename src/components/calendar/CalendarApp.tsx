@@ -1,6 +1,7 @@
 "use client";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChatPanel } from "@/components/chat/ChatPanel";
 import { Sheet } from "@/components/ui/Sheet";
 import { useLocalStore } from "@/hooks/useLocalStore";
 import { useMediaQuery } from "@/hooks/useMedia";
@@ -179,7 +180,7 @@ export function CalendarApp() {
   }, [changeView, go, goToday, selected, filtersOpen]);
 
   // Hidden sources are filtered out everywhere.
-  // ---- Delete AI events, with 5 seconds to undo (nothing is sent until then).
+  // ---- Delete (AI / Chat) or hide (Google / UATX), with 5 seconds to undo (nothing is sent until then).
   const [removing, setRemoving] = useState<string[]>([]);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -188,17 +189,22 @@ export function CalendarApp() {
     setToast({ text, undo });
     toastTimer.current = setTimeout(() => setToast(null), ms);
   }, []);
-  const deleteEvent = useCallback(
-    (e: CalendarEvent) => {
+  const removeEvent = useCallback(
+    (e: CalendarEvent, mode: "delete" | "hide") => {
       setSelected(null);
       setRemoving((r) => [...r, e.id]);
       const send = setTimeout(async () => {
-        const res = await fetch(`/api/events/${e.id}`, { method: "DELETE" }).catch(() => null);
+        const res = await fetch(
+          `/api/events/${e.id}`,
+          mode === "delete"
+            ? { method: "DELETE" }
+            : { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hidden: true }) },
+        ).catch(() => null);
         if (res?.ok) await qc.invalidateQueries({ queryKey: ["events"] });
         else showToast("Couldn't delete — please try again.");
         setRemoving((r) => r.filter((id) => id !== e.id));
       }, 5000);
-      showToast(`Deleted “${e.title}”`, () => {
+      showToast(`Deleted “${e.title}”${mode === "hide" ? " from this app" : ""}`, () => {
         clearTimeout(send);
         setRemoving((r) => r.filter((id) => id !== e.id));
         setToast(null);
@@ -206,6 +212,8 @@ export function CalendarApp() {
     },
     [qc, showToast],
   );
+  const deleteEvent = useCallback((e: CalendarEvent) => removeEvent(e, "delete"), [removeEvent]);
+  const hideEvent = useCallback((e: CalendarEvent) => removeEvent(e, "hide"), [removeEvent]);
   const blockSender = useCallback(
     async (e: CalendarEvent) => {
       const from = String(e.meta?.from ?? "");
@@ -341,7 +349,8 @@ export function CalendarApp() {
         <SwipePager cursor={cursor} shift={shiftPage} render={renderPage} onNavigate={swipeTo} nav={nav} />
       </div>
 
-      <EventDetail event={selected} onClose={() => setSelected(null)} onDelete={deleteEvent} onBlockSender={blockSender} />
+      <EventDetail event={selected} onClose={() => setSelected(null)} onDelete={deleteEvent} onHide={hideEvent} onBlockSender={blockSender} />
+      <ChatPanel onAdded={setCursor} />
       {toast && (
         <div
           role="status"

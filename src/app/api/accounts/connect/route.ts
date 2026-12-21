@@ -7,7 +7,7 @@ import { scopesFor } from "@/lib/google/scopes";
 
 /**
  * "Connect account" button → Google consent for that mailbox.
- * /api/accounts/connect?email=student@other-school.example.org
+ * /api/accounts/connect?email=student@college.example.edu
  */
 export async function GET(req: NextRequest) {
   if (!(await getSession())) return NextResponse.redirect(new URL("/login", req.url));

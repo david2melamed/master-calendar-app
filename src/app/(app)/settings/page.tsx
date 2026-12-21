@@ -1,14 +1,18 @@
 import { Suspense } from "react";
+import { NotificationsCard } from "@/components/settings/NotificationsCard";
+import { TimezoneCard } from "@/components/settings/TimezoneCard";
+import { UnhideButton } from "@/components/settings/UnhideButton";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { aiStats } from "@/lib/ai/stats";
-import { getBlackbaudState } from "@/lib/blackbaud/sync";
 import { listAccounts, roleForEmail, type Account } from "@/lib/accounts";
 import { requireSession } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { calendarsFor } from "@/lib/google/calendar";
 import { missingScopes, shortScope } from "@/lib/google/scopes";
+import { getNotifySettings, pushConfigured, vapidKeyProblem } from "@/lib/notify/push";
+import { hiddenEvents } from "@/lib/pipeline/manage";
 import { openErrors, recentActivity } from "@/lib/status";
-import { fmtET } from "@/lib/time";
+import { allDayKey, etWallTime, fmtET } from "@/lib/time";
 
 const BANNERS: Record<string, { tone: "ok" | "bad"; text: (email?: string) => string }> = {
   connected: { tone: "ok", text: (e) => `Connected ${e}.` },
@@ -17,8 +21,6 @@ const BANNERS: Record<string, { tone: "ok" | "bad"; text: (email?: string) => st
   google: { tone: "bad", text: () => "Google couldn't complete the connection. Try again." },
   not_connectable: { tone: "bad", text: () => "That account isn't one of your three configured accounts." },
   no_refresh_token: { tone: "bad", text: (e) => `Google didn't grant offline access for ${e}. Try Reconnect.` },
-  bb_ok: { tone: "ok", text: () => "Blackbaud checked." },
-  bb_error: { tone: "bad", text: () => "Blackbaud check failed — see Problems below." },
 };
 
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
@@ -48,15 +50,15 @@ function SettingsSkeleton() {
 async function SettingsContent({ searchParams }: { searchParams: PageProps<"/settings">["searchParams"] }) {
   const session = await requireSession();
   const sp = await searchParams;
-  const [accounts, errors, activity, bb] = await Promise.all([
+  const [accounts, errors, activity, hidden, notify] = await Promise.all([
     listAccounts(),
     openErrors(),
     recentActivity(),
-    getBlackbaudState(),
+    hiddenEvents(),
+    getNotifySettings(),
   ]);
   const ai = await aiStats();
   const aiOn = !!env().ANTHROPIC_API_KEY;
-  const bbConfigured = !!env().BLACKBAUD_ICS_URL;
   const byEmail = new Map(accounts.map((a) => [a.email, a]));
 
   const bannerKey =
@@ -64,9 +66,7 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
       ? "connected"
       : typeof sp.error === "string"
         ? sp.error
-        : typeof sp.bb === "string"
-          ? `bb_${sp.bb}`
-          : null;
+        : null;
   const bannerEmail = (typeof sp.connected === "string" ? sp.connected : sp.email) as string | undefined;
   const banner = bannerKey ? BANNERS[bannerKey] ?? BANNERS.google : null;
 
@@ -101,29 +101,18 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
         </ul>
       </Section>
 
-      <Section title="Blackbaud" subtitle="Assignments from your Blackbaud feed. Checked every hour, and always at 5 PM.">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div className="min-w-0 text-sm">
-            {!bbConfigured ? (
-              <p className="text-muted">Not set up yet — add BLACKBAUD_ICS_URL (see docs/SETUP.md).</p>
-            ) : (
-              <>
-                <p className="font-medium">{bb.count ?? 0} assignments</p>
-                <p className="mt-0.5 text-xs text-muted">
-                  {bb.lastCheckedAt ? `Last checked ${fmtET(new Date(bb.lastCheckedAt), "MMM d, h:mm a")}` : "Not checked yet"}
-                  {bb.lastChangedAt && ` · last change ${fmtET(new Date(bb.lastChangedAt), "MMM d, h:mm a")}`}
-                </p>
-              </>
-            )}
-          </div>
-          {bbConfigured && (
-            <form action="/api/blackbaud/check" method="post">
-              <button className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-surface-2">
-                Check now
-              </button>
-            </form>
-          )}
-        </div>
+      <Section title="Time zone" subtitle="Switches by itself when you travel (Automatic).">
+        <TimezoneCard />
+      </Section>
+
+      <Section title="Phone notifications" subtitle="A reminder before each timed event (not all-day ones), plus a morning summary of today's tasks.">
+        {vapidKeyProblem() ? (
+          <p className="px-5 py-4 text-sm text-danger">{vapidKeyProblem()} Fix it in Vercel → Environment Variables, then Redeploy.</p>
+        ) : pushConfigured() ? (
+          <NotificationsCard publicKey={env().VAPID_PUBLIC_KEY!} lead={notify.leadMinutes} morning={notify.morningHour} />
+        ) : (
+          <p className="px-5 py-4 text-sm text-muted">Not set up yet — add VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (see docs/SETUP.md).</p>
+        )}
       </Section>
 
       <Section title="Email AI" subtitle="New Primary-inbox emails are checked every 5 minutes for events.">
@@ -167,6 +156,26 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
             </>
           )}
         </div>
+      </Section>
+
+      <Section title="Hidden events" subtitle="Deleted from this app only — they're still in Google Calendar / Populi.">
+        {hidden.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-muted">None.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {hidden.map((h) => (
+              <li key={h.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{h.title}</span>
+                  <span className="text-xs text-faint">
+                    {h.allDay ? fmtET(etWallTime(allDayKey(h.startAt), 12), "EEE, MMM d, yyyy") : fmtET(h.startAt, "EEE, MMM d, yyyy · h:mm a")} · {h.source === "uatx" ? "UATX" : "Google"}
+                  </span>
+                </span>
+                <UnhideButton id={h.id} />
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
 
       <Section title="Problems" subtitle="Anything failing shows up here — nothing fails silently.">

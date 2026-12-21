@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { costOf, modeFor, sonnetAllowed } from "@/lib/ai/budget";
 import type { Extraction, ExtractedEvent } from "@/lib/ai/schema";
 import { createPgliteDb, getDb, type DB } from "@/lib/db/client";
@@ -109,7 +109,7 @@ describe("turning AI answers into exact times (Eastern)", () => {
     expect(eventTimes(ev({ date: "next tuesday" }))).toBeNull();
     expect(eventTimes(ev({ start_time: "4pm" }))?.allDay).toBe(true); // unparseable time → treated as no time
   });
-  it("local times elsewhere: a 5:50 PM Chicago departure landing 8:40 PM in DC", () => {
+  it("local times elsewhere: a 5:50 PM Chicago departure landing 8:40 PM in New York", () => {
     const t = eventTimes(ev({ date: "2026-11-22", start_time: "17:50", end_time: "20:40", timezone: "America/Chicago" }))!;
     expect(t.start.toISOString()).toBe("2026-11-22T23:50:00.000Z"); // 6:50 PM Eastern
     expect(t.end.toISOString()).toBe("2026-11-23T01:40:00.000Z"); // 8:40 PM Eastern
@@ -132,10 +132,10 @@ describe("similarity, duplicates and overlaps", () => {
     expect(isProbableDuplicate(a, { ...a, start: new Date("2026-12-02T21:00:00Z") }, dateKeyET)).toBe(false);
   });
   it("a shared flight number on the same day means duplicate, even with different titles", () => {
-    const mine = { title: "Return flight from Chicago (WN #1199, ORD to DCA)", start: new Date("2026-11-22T23:50:00Z"), end: new Date("2026-11-23T01:40:00Z"), allDay: false };
-    const google = { ...mine, title: "Flight to Wash. D.C. (WN 1199)" };
+    const mine = { title: "Return flight from Chicago (AA #100, ORD to LGA)", start: new Date("2026-11-22T23:50:00Z"), end: new Date("2026-11-23T01:40:00Z"), allDay: false };
+    const google = { ...mine, title: "Flight to New York (AA 100)" };
     expect(isProbableDuplicate(mine, google, dateKeyET)).toBe(true);
-    expect(isProbableDuplicate(mine, { ...google, title: "Flight to Denver (WN 2746)" }, dateKeyET)).toBe(false);
+    expect(isProbableDuplicate(mine, { ...google, title: "Flight to Denver (AA 200)" }, dateKeyET)).toBe(false);
     expect(isProbableDuplicate({ ...mine, title: "Room 12 study hall" }, { ...google, title: "Room 12 chess club" }, dateKeyET)).toBe(false); // 2 digits isn't a code
   });
   it("only timed events overlap", () => {
@@ -164,6 +164,15 @@ describe("budget caps", () => {
 
 // ---------- applying to the calendar ----------
 describe("applying extracted events", () => {
+  // The test events are on Dec 1, 2026; pin "now" before that so they count as upcoming
+  // (only Date is faked, so the in-memory database's timers still run).
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-20T12:00:00Z"));
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
   beforeAll(async () => {
     Object.assign(process.env, {
       GOOGLE_CLIENT_ID: "test-client-id-123",

@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { calendars, events } from "@/lib/db/schema";
 import { log } from "@/lib/log";
 import { recordError, resolveErrors } from "@/lib/status";
-import { etWallTime } from "@/lib/time";
+import { allDayInstant } from "@/lib/time";
 import { calendarApi, refreshCalendarList } from "./calendar";
 
 type CalendarRow = typeof calendars.$inferSelect;
@@ -40,8 +40,8 @@ export function mapGoogleEvent(
   if (ev.start?.date) {
     // All-day: Google gives "YYYY-MM-DD" dates; the end date is exclusive.
     allDay = true;
-    startAt = etWallTime(ev.start.date);
-    endAt = etWallTime(ev.end?.date ?? ev.start.date);
+    startAt = allDayInstant(ev.start.date);
+    endAt = allDayInstant(ev.end?.date ?? ev.start.date);
     if (+endAt <= +startAt) endAt = new Date(+startAt + 24 * 3600 * 1000);
   } else if (ev.start?.dateTime) {
     startAt = new Date(ev.start.dateTime);
@@ -104,7 +104,7 @@ export async function syncCalendar(account: Account, cal: CalendarRow): Promise<
         for (const ev of res.data.items ?? []) {
           if (!ev.id) continue;
           const { key, row } = mapGoogleEvent(ev, cal);
-          if (row?.meta?.mcId) appOwned.push(row); // created by this app → mirror onto our AI/To-Do row
+          if (row?.meta?.mcId) appOwned.push(row); // created by this app → mirror onto our AI/To-Do/Chat row
           else if (row) rows.push(row);
           else {
             gone.push(key);
@@ -187,7 +187,7 @@ async function mirrorAppOwned(rows: EventInsert[], goneGoogleIds: string[]) {
       .set({ title: r.title.replace(/^✓ /, ""), location: r.location, startAt: r.startAt, endAt: r.endAt, allDay: r.allDay, htmlLink: r.htmlLink, updatedAt: new Date() })
       .where(
         and(
-          inArray(events.source, ["ai", "todo"]),
+          inArray(events.source, ["ai", "todo", "chat"]),
           eq(events.externalKey, String(r.meta!.mcId)),
           isNull(events.deletedAt),
           sql`(${events.title} <> ${r.title.replace(/^✓ /, "")} or ${events.startAt} <> ${r.startAt!.toISOString()}::timestamptz or ${events.endAt} <> ${r.endAt!.toISOString()}::timestamptz or coalesce(${events.location}, '') <> ${r.location ?? ""})`,
@@ -198,7 +198,7 @@ async function mirrorAppOwned(rows: EventInsert[], goneGoogleIds: string[]) {
     await db
       .update(events)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(and(inArray(events.source, ["ai", "todo"]), inArray(events.googleEventId, goneGoogleIds), isNull(events.deletedAt)));
+      .where(and(inArray(events.source, ["ai", "todo", "chat"]), inArray(events.googleEventId, goneGoogleIds), isNull(events.deletedAt)));
   }
 }
 

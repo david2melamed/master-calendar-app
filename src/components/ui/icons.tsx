@@ -12,6 +12,12 @@ const base = (size = 18) => ({
   "aria-hidden": true,
 });
 
+export const SunIcon = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" />
+  </svg>
+);
 export const CalendarIcon = ({ size, className }: P) => (
   <svg {...base(size)} className={className}>
     <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
@@ -102,5 +108,22 @@ export const BlockIcon = ({ size, className }: P) => (
   <svg {...base(size)} className={className}>
     <circle cx="12" cy="12" r="8.5" />
     <path d="m6 6 12 12" />
+  </svg>
+);
+export const ChatIcon = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M20.5 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 20.5 12z" />
+    <path d="M8.5 10.5h7M8.5 13.5h4.5" />
+  </svg>
+);
+export const SendIcon = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </svg>
+);
+export const EyeOffIcon = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M9.9 5.2A9.9 9.9 0 0 1 12 5c5 0 8.5 4.5 9.5 7a13 13 0 0 1-2.6 3.8M6.6 6.6C4.6 8 3.2 10 2.5 12c1 2.5 4.5 7 9.5 7 1.9 0 3.6-.6 5-1.6" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" />
   </svg>
 );

@@ -4,9 +4,9 @@ You don't need to send this until you're ready. The app works fully with only th
 
 Both schools use Google Workspace (confirmed through their mail servers):
 - **SCHOOL:** student@school.example.org
-- **Other school:** student@other-school.example.org
+- **College:** student@college.example.edu
 
-**OAuth Client ID:** `<your-client-id>.apps.googleusercontent.com`
+**OAuth Client ID:** `YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com`
 (Find it in Google Cloud → Google Auth Platform → Clients. It's public, not secret.)
 
 ---
@@ -20,7 +20,7 @@ Both schools use Google Workspace (confirmed through their mail servers):
 > I've built a personal calendar app for my own use that combines my school and personal calendars so I don't miss deadlines. Could you please allow it to access **my account only**, read-only?
 >
 > - **App name:** Master Calendar (personal project, not distributed)
-> - **OAuth Client ID:** `<your-client-id>.apps.googleusercontent.com`
+> - **OAuth Client ID:** `YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com`
 > - **Scopes requested (read-only):**
 >   - `https://www.googleapis.com/auth/gmail.readonly`: to detect event dates in emails
 >   - `https://www.googleapis.com/auth/calendar.readonly`: to show my school calendars
@@ -45,4 +45,4 @@ Both schools use Google Workspace (confirmed through their mail servers):
 ## Fallbacks if they say no
 - **Calendar only:** if they allow `calendar.readonly` but not Gmail, the app still shows your school calendars.
 - **Auto-forwarding:** if Gmail access is denied but auto-forwarding to you@example.com is allowed, set it up in the school Gmail (Settings → Forwarding). The AI pipeline will catch those emails from your personal inbox.
-- **No access at all:** the app keeps working with your personal account and Blackbaud.
+- **No access at all:** the app keeps working with your personal account and the UATX/Populi feeds.

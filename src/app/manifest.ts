@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Calendar",
     description: "All your calendars, email events, and to-dos in one place.",
     id: "/calendar",
-    start_url: "/calendar",
+    start_url: "/today",
     scope: "/",
     display: "standalone",
     orientation: "any",
@@ -19,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Today", url: "/calendar?view=day", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Today", url: "/today", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "To-Do", url: "/todo", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };

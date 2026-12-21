@@ -8,8 +8,8 @@ type Select = (e: CalendarEvent) => void;
 
 /** Short label for which account / calendar / app source an event came from. */
 export function sourceBadge(e: CalendarEvent): string {
-  if (e.source === "blackbaud") return "Blackbaud";
   if (e.source === "todo") return "To-Do";
+  if (e.source === "chat") return "Added in Chat";
   if (e.source === "ai") return `From email · ${e.sourceLabel}`;
   return e.sourceLabel.split(" · ")[0];
 }
@@ -73,10 +73,7 @@ export function EventChip({
   onToggleDone?: (e: CalendarEvent) => void;
 }) {
   const solid = e.allDay && e.source === "google";
-  const due = e.source === "blackbaud";
   const todo = e.source === "todo";
-  // "AP Calculus AB - 1" → "AP Calculus AB" (the section number is noise on a chip)
-  const className = typeof e.meta?.className === "string" ? e.meta.className.replace(/ - [^-]{1,20}$/, "") : null;
 
   return (
     <div
@@ -104,12 +101,10 @@ export function EventChip({
         <span className="size-1.5 shrink-0 rounded-full" style={{ background: e.color }} aria-hidden />
       )}
       <button type="button" onClick={() => onSelect(e)} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
-        {due && <span className="shrink-0 font-semibold" style={{ color: e.color }}>Due</span>}
-        {showTime && !e.allDay && !due && !todo && (
+        {showTime && !e.allDay && !todo && (
           <span className="shrink-0 tabular-nums text-muted">{fmtTime(e.start)}</span>
         )}
         <span className={`truncate font-medium ${e.done ? "text-faint line-through" : "text-text"}`}>{e.title}</span>
-        {className && <span className="hidden shrink-0 truncate text-faint sm:inline">· {className}</span>}
         {e.aiGuessed && <AiTag />}
       </button>
     </div>

@@ -24,3 +24,40 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return; // let everything else go straight to the network
   event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_URL)));
 });
+
+// ---- Phone notifications (Web Push) ----
+// The server sends { title, body, url, tag }; we show it even if the app is closed.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: "Master Calendar", body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Master Calendar", {
+      body: data.body || "",
+      tag: data.tag, // same tag = replaces instead of stacking duplicates
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: data.url || "/calendar" },
+    }),
+  );
+});
+
+// Tapping a notification opens (or focuses) the app.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/calendar", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if ("focus" in w) {
+          w.navigate(url).catch(() => {});
+          return w.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});

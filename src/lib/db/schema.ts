@@ -76,7 +76,7 @@ export const events = pgTable(
   "events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    source: text("source", { enum: ["google", "ai", "blackbaud", "todo"] }).notNull(),
+    source: text("source", { enum: ["google", "ai", "todo", "chat", "uatx"] }).notNull(),
     externalKey: text("external_key").notNull(),
     accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
     calendarId: uuid("calendar_id").references(() => calendars.id, { onDelete: "cascade" }),
@@ -98,11 +98,13 @@ export const events = pgTable(
     aiQuote: text("ai_quote"),
     gmailMessageId: text("gmail_message_id"),
     gmailLink: text("gmail_link"),
-    /** Source-specific extras (e.g. Blackbaud class/points/type). */
+    /** Source-specific extras (e.g. which UATX calendar, invited guests). */
     meta: jsonb("meta").$type<Record<string, unknown>>(),
     todoItemId: uuid("todo_item_id"),
     done: boolean("done").notNull().default(false),
     deletedAt: ts("deleted_at"),
+    /** "Hide": gone from this app only; the event stays in Google / Populi. Survives re-syncs. */
+    hiddenAt: ts("hidden_at"),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -130,7 +132,7 @@ export const syncErrors = pgTable(
   "sync_errors",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** e.g. "calendar:<accountEmail>", "gmail:<email>", "blackbaud", "oauth:<email>" */
+    /** e.g. "calendar:<accountEmail>", "gmail:<email>", "uatx:<feed>", "oauth:<email>" */
     source: text("source").notNull(),
     message: text("message").notNull(),
     count: integer("count").notNull().default(1),
@@ -153,7 +155,7 @@ export const jobRuns = pgTable("job_runs", {
 
 /**
  * Small key → JSON store for per-source sync bookkeeping, e.g.
- * "blackbaud" → { etag, lastModified, lastCheckedAt, lastChangedAt, count }.
+ * "uatx:courses" → { hash, lastCheckedAt, count }.
  */
 export const syncState = pgTable("sync_state", {
   key: text("key").primaryKey(),
@@ -258,4 +260,59 @@ export const todoItems = pgTable(
     updatedAt: updated(),
   },
   (t) => [index("todo_items_section_idx").on(t.section)],
+);
+
+/**
+ * Phones/browsers that turned on notifications (Web Push).
+ * `endpoint` is the push service URL for that device; p256dh/auth are the
+ * keys used to encrypt messages to it. Rows are deleted when the push
+ * service says the device is gone (404/410).
+ */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  lastSuccessAt: ts("last_success_at"),
+  createdAt: created(),
+});
+
+/**
+ * The every-day list (To-Do tab → "Daily"). Each item appears on every
+ * day's Today page. Editing here changes all days from today on.
+ */
+export const dailyTasks = pgTable("daily_tasks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  position: integer("position").notNull().default(0),
+  createdAt: created(),
+});
+
+/**
+ * One day's tasks (the Today page). Two kinds:
+ *  - template_id set: that day's copy of a Daily item. Never carried over.
+ *    "Remove for today" sets skipped_at (so it isn't re-added).
+ *  - template_id null: an extra you added for that day. If unfinished, it
+ *    moves to the next day (carried_from remembers its first day).
+ * (date_key, template_id) is unique, so making a day's copies is idempotent.
+ */
+export const dayTasks = pgTable(
+  "day_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** "YYYY-MM-DD" in the app's time zone. */
+    dateKey: text("date_key").notNull(),
+    templateId: uuid("template_id").references(() => dailyTasks.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    /** True for copies of Daily items (even if that Daily item is later deleted): never carried over. */
+    fixed: boolean("fixed").notNull().default(false),
+    position: integer("position").notNull().default(0),
+    doneAt: ts("done_at"),
+    skippedAt: ts("skipped_at"),
+    carriedFrom: text("carried_from"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [uniqueIndex("day_tasks_day_template_uq").on(t.dateKey, t.templateId), index("day_tasks_date_idx").on(t.dateKey)],
 );

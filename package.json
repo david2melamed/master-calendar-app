@@ -14,7 +14,9 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "gen:secrets": "tsx scripts/gen-secrets.ts",
     "e2e": "playwright test",
-    "pipeline:dry": "tsx --conditions=react-server scripts/pipeline-dry.ts"
+    "pipeline:dry": "tsx --conditions=react-server scripts/pipeline-dry.ts",
+    "chat:try": "tsx --conditions=react-server scripts/chat-try.ts",
+    "widget:script": "tsx --conditions=react-server scripts/widget-script.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.11.0",
@@ -35,6 +37,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -43,6 +46,7 @@
     "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",

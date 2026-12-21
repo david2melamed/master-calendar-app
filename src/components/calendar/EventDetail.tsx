@@ -1,7 +1,7 @@
 "use client";
 import { format } from "date-fns";
 import { Sheet } from "@/components/ui/Sheet";
-import { BlockIcon, BookIcon, ClockIcon, ExternalIcon, MailIcon, PinIcon, TrashIcon } from "@/components/ui/icons";
+import { BlockIcon, ClockIcon, ExternalIcon, EyeOffIcon, MailIcon, PinIcon, TrashIcon } from "@/components/ui/icons";
 import { addDaysKey, fmtTimeRange, keyToDate } from "@/lib/calendar/dates";
 import type { CalendarEvent } from "@/lib/events/types";
 import { dateKeyET, inET } from "@/lib/time";
@@ -17,11 +17,6 @@ function whenText(e: CalendarEvent): string {
   }
   const s = inET(e.start);
   const sameDay = dateKeyET(new Date(e.start)) === dateKeyET(new Date(+new Date(e.end) - 1));
-  if (e.source === "blackbaud") {
-    // Date-only assignments are due "by end of day"; timed ones at their (end) time.
-    const due = inET(e.end);
-    return e.meta?.dateOnly ? `Due ${format(due, "EEEE, MMMM d")} · end of day` : `Due ${format(due, "EEEE, MMMM d 'at' h:mm a")}`;
-  }
   if (sameDay) return `${format(s, "EEEE, MMMM d")} · ${fmtTimeRange(e.start, e.end)}`;
   return `${format(s, "EEE, MMM d, h:mm a")} – ${format(inET(e.end), "EEE, MMM d, h:mm a")}`;
 }
@@ -31,18 +26,20 @@ export function EventDetail({
   event,
   onClose,
   onDelete,
+  onHide,
   onBlockSender,
 }: {
   event: CalendarEvent | null;
   onClose: () => void;
-  /** AI events only: delete (with a few seconds to undo). */
+  /** AI / Chat events: delete everywhere (with a few seconds to undo). */
   onDelete?: (e: CalendarEvent) => void;
+  /** Google / UATX events: hide in this app only (with a few seconds to undo). */
+  onHide?: (e: CalendarEvent) => void;
   /** AI events only: never add events from this sender again. */
   onBlockSender?: (e: CalendarEvent) => void;
 }) {
   const e = event;
   const desc = e?.description ? htmlToText(e.description) : "";
-  const bb = e?.source === "blackbaud" ? e.meta ?? {} : null;
 
   return (
     <Sheet open={!!e} onOpenChange={(o) => !o && onClose()} title={e?.title ?? "Event"}>
@@ -87,27 +84,10 @@ export function EventDetail({
                 </a>
               </li>
             )}
-            {bb && (
+            {Array.isArray(e.meta?.guests) && e.meta.guests.length > 0 && (
               <li className="flex gap-3">
-                <BookIcon size={17} className="mt-0.5 shrink-0 text-faint" />
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                  {(
-                    [
-                      ["Class", bb.className],
-                      ["Assigned", typeof bb.assigned === "string" ? format(keyToDate(bb.assigned), "EEE, MMM d") : undefined],
-                      ["Type", bb.type],
-                      ["Points", bb.points],
-                      ["Status", bb.status],
-                    ] as const
-                  )
-                    .filter(([, v]) => v !== undefined && v !== null && v !== "")
-                    .map(([k, v]) => (
-                      <div key={k} className="contents">
-                        <dt className="text-muted">{k}</dt>
-                        <dd className="font-medium">{String(v)}</dd>
-                      </div>
-                    ))}
-                </dl>
+                <MailIcon size={17} className="mt-0.5 shrink-0 text-faint" />
+                <span>Invited {(e.meta.guests as string[]).join(" & ")}</span>
               </li>
             )}
           </ul>
@@ -146,10 +126,10 @@ export function EventDetail({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-[13px] font-medium transition-colors hover:bg-surface-2"
               >
-                <ExternalIcon size={15} /> {e.source === "blackbaud" ? "Open in Blackbaud" : "Open in Google Calendar"}
+                <ExternalIcon size={15} /> {e.source === "uatx" ? "Open in Populi" : "Open in Google Calendar"}
               </a>
             )}
-            {e.source === "ai" && onDelete && (
+            {(e.source === "ai" || e.source === "chat") && onDelete && (
               <button
                 type="button"
                 onClick={() => onDelete(e)}
@@ -168,9 +148,18 @@ export function EventDetail({
                 <BlockIcon size={15} /> Ignore this sender
               </button>
             )}
-            {!e.appOwned && e.source === "google" && (
+            {(e.source === "google" || e.source === "uatx") && onHide && (
+              <button
+                type="button"
+                onClick={() => onHide(e)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-[13px] font-medium text-danger transition-colors hover:bg-danger-soft"
+              >
+                <EyeOffIcon size={15} /> Delete from this app
+              </button>
+            )}
+            {(e.source === "google" || e.source === "uatx") && (
               <p className="w-full text-[12px] text-faint">
-                Events from your Google calendars are edited in Google Calendar. This app only changes events it created.
+                “Delete from this app” only hides it here; it stays in {e.source === "uatx" ? "Populi" : "Google Calendar"}. You can bring it back in Settings.
               </p>
             )}
           </footer>

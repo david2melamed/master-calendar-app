@@ -17,6 +17,20 @@ const csv = (fallback: string) =>
         .filter(Boolean),
     );
 
+/** A Web Push key, forgiving common copy-paste slips (spaces, quotes, "NAME=" in front). */
+const vapidKey = (name: string) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().replace(new RegExp(`^${name}=`), "").replace(/^["']|["']$/g, "").trim() || undefined);
+
+/** An optional calendar-feed link (webcal:// or https://). */
+const feedUrl = z
+  .string()
+  .optional()
+  .transform((v) => v?.trim() || undefined)
+  .refine((v) => !v || /^(webcals?|https?):\/\//i.test(v), "must start with webcal:// or https://");
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   APP_URL: z.string().url().default("http://localhost:3000"),
@@ -42,12 +56,15 @@ const schema = z.object({
   DATABASE_URL: z.string().optional(),
   CRON_SECRET: z.string().min(16).optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
-  /** Blackbaud calendar feed (webcal:// or https://). Secret: it works without a password. */
-  BLACKBAUD_ICS_URL: z
-    .string()
-    .optional()
-    .transform((v) => v?.trim() || undefined)
-    .refine((v) => !v || /^(webcals?|https?):\/\//i.test(v), "must start with webcal:// or https://"),
+  /** UATX (Populi) calendar feeds. Secret: they work without a password. */
+  UATX_COURSES_ICS_URL: feedUrl,
+  UATX_SCHOOL_ICS_URL: feedUrl,
+  UATX_MY_ICS_URL: feedUrl,
+  /** People Chat can invite: "Name|nick|nick=email,…". */
+  CONTACTS: z.string().optional(),
+  /** Web Push (phone notifications). Generate with `npm run gen:secrets`. The public key is not secret. */
+  VAPID_PUBLIC_KEY: vapidKey("VAPID_PUBLIC_KEY"),
+  VAPID_PRIVATE_KEY: vapidKey("VAPID_PRIVATE_KEY"),
   DEMO_MODE: z
     .string()
     .optional()

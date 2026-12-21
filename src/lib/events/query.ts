@@ -5,7 +5,9 @@ import { getDb } from "@/lib/db/client";
 import { accounts, calendars, events } from "@/lib/db/schema";
 import { appCalendarIds } from "@/lib/google/app-calendar";
 import { lastCalendarSync } from "@/lib/google/calendar-sync";
-import { paletteColorFor, SOURCE_COLORS } from "./colors";
+import { paletteColorFor, SOURCE_COLORS, UATX_COLORS } from "./colors";
+import { UATX_FEEDS } from "@/lib/uatx/sync";
+import { allDayKey, etWallTime } from "@/lib/time";
 import type { CalendarEvent, EventsResponse, SourceInfo } from "./types";
 
 /** Google names your main calendar after your email address; show something friendlier. */
@@ -18,9 +20,12 @@ export function calendarLabel(summary: string | undefined, isPrimary: boolean | 
 
 const FIXED_SOURCES: SourceInfo[] = [
   { key: "ai", label: "Found in email (AI)", group: "App", color: SOURCE_COLORS.ai },
-  { key: "blackbaud", label: "Blackbaud assignments", group: "App", color: SOURCE_COLORS.blackbaud },
   { key: "todo", label: "Urgent to-dos", group: "App", color: SOURCE_COLORS.todo },
+  { key: "chat", label: "Added in Chat", group: "App", color: SOURCE_COLORS.chat },
+  ...UATX_FEEDS.map((f) => ({ key: `uatx:${f.id}`, label: f.label, group: "UATX", color: UATX_COLORS[f.id] })),
 ];
+
+const APP_OWNED = new Set(["ai", "todo", "chat"]);
 
 /** All visible events overlapping [from, to), plus the legend. */
 export async function eventsInRange(from: Date, to: Date): Promise<EventsResponse> {
@@ -36,6 +41,7 @@ export async function eventsInRange(from: Date, to: Date): Promise<EventsRespons
       .where(
         and(
           isNull(events.deletedAt),
+          isNull(events.hiddenAt),
           ne(events.status, "cancelled"),
           lt(events.startAt, to),
           gt(events.endAt, from),
@@ -52,19 +58,22 @@ export async function eventsInRange(from: Date, to: Date): Promise<EventsRespons
 
   const out: CalendarEvent[] = rows.map(({ e, cal, accEmail }) => {
     const isGoogle = e.source === "google";
-    const color = e.source === "google" ? paletteColorFor(cal?.colorHex) : SOURCE_COLORS[e.source];
+    const feed = e.source === "uatx" ? String(e.meta?.feed ?? "") : "";
+    const sourceKey = isGoogle ? `cal:${e.calendarId}` : feed ? `uatx:${feed}` : e.source;
+    const color = e.source === "google" ? paletteColorFor(cal?.colorHex) : feed ? (UATX_COLORS[feed] ?? SOURCE_COLORS.uatx) : SOURCE_COLORS[e.source];
     return {
       id: e.id,
       source: e.source,
-      sourceKey: isGoogle ? `cal:${e.calendarId}` : e.source,
+      sourceKey,
       title: e.title,
-      start: e.startAt.toISOString(),
-      end: e.endAt.toISOString(),
+      // All-day events are stored as fixed dates; hand them out as midnight in the app time zone.
+      start: (e.allDay ? etWallTime(allDayKey(e.startAt)) : e.startAt).toISOString(),
+      end: (e.allDay ? etWallTime(allDayKey(e.endAt)) : e.endAt).toISOString(),
       allDay: e.allDay,
       location: e.location,
       description: e.description,
       status: e.status,
-      sourceLabel: isGoogle ? `${calendarLabel(cal?.summary, cal?.isPrimary, accEmail)} · ${accEmail ?? ""}` : (FIXED_SOURCES.find((s) => s.key === e.source)?.label ?? e.source),
+      sourceLabel: isGoogle ? `${calendarLabel(cal?.summary, cal?.isPrimary, accEmail)} · ${accEmail ?? ""}` : (FIXED_SOURCES.find((s) => s.key === sourceKey)?.label ?? e.source),
       color,
       htmlLink: e.htmlLink,
       aiGuessed: e.aiGuessed,
@@ -73,11 +82,11 @@ export async function eventsInRange(from: Date, to: Date): Promise<EventsRespons
       gmailLink: e.gmailLink,
       meta: e.meta ?? null,
       done: e.done,
-      appOwned: e.source === "ai" || e.source === "todo",
+      appOwned: APP_OWNED.has(e.source),
     };
   });
 
-  // The app's own calendars ("Auto-added", "To-Do") are shown as their App sources instead.
+  // The app's own calendars ("Auto-added", "To-Do", "Chat-added") are shown as their App sources instead.
   const hiddenCals = new Set(await appCalendarIds());
   const sources: SourceInfo[] = [
     ...cals.filter(({ cal }) => !hiddenCals.has(cal.googleCalendarId)).map(({ cal, email }) => ({
@@ -90,7 +99,9 @@ export async function eventsInRange(from: Date, to: Date): Promise<EventsRespons
   ];
 
   const last = await lastCalendarSync();
-  return { events: out, sources, lastSync: last?.toISOString() ?? null, demo: false };
+  // (After converting all-day dates, drop any that no longer touch the range.)
+  const inRange = out.filter((ev) => +new Date(ev.start) < +to && (+new Date(ev.end) > +from || ev.start === ev.end));
+  return { events: inRange, sources, lastSync: last?.toISOString() ?? null, demo: false };
 }
 
 function demoResponse(from: Date, to: Date): EventsResponse {
@@ -125,7 +136,7 @@ function demoResponse(from: Date, to: Date): EventsResponse {
         gmailLink: d.source === "ai" ? "https://mail.google.com/" : null,
         meta: d.meta ?? null,
         done: !!d.done,
-        appOwned: d.source === "ai" || d.source === "todo",
+        appOwned: APP_OWNED.has(d.source),
       };
     });
   const palette = ["#3b6fe0", "#14958a", "#2b8fd6", "#3a9a5b", "#1e3a8a"];
