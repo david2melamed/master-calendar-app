@@ -33,7 +33,7 @@ export function titleSimilarity(a: string, b: string): number {
 
 export type Slot = { title: string; start: Date; end: Date; allDay: boolean };
 
-/** Distinctive codes in a title: flight numbers, confirmation codes, room numbers ("1199", "BIU4E4"). */
+/** Distinctive codes in a title: flight numbers, confirmation codes, room numbers ("1001", "BIU4E4"). */
 export function codes(s: string): Set<string> {
   return new Set((s.toUpperCase().match(/\b[A-Z]*\d[A-Z0-9]*\b/g) ?? []).filter((c) => c.replace(/\D/g, "").length >= 3));
 }
@@ -41,8 +41,8 @@ export function codes(s: string): Set<string> {
 /**
  * Same event? Either:
  *  - same day (all-day) or starts within 2 hours, and titles ≥ 0.6 similar; or
- *  - same day and the titles share a distinctive code (e.g. flight "1199"),
- *    even when worded differently ("Return flight from Chicago" vs "Flight to Wash. D.C.").
+ *  - same day and the titles share a distinctive code (e.g. flight "100"),
+ *    even when worded differently ("Return flight from Chicago" vs "Flight to New York").
  */
 export function isProbableDuplicate(a: Slot, b: Slot, dayKey: (d: Date) => string): boolean {
   const ca = codes(a.title);

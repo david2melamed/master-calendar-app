@@ -19,9 +19,17 @@ export const PALETTE = [
 /** Fixed colors for the non-Google sources. */
 export const SOURCE_COLORS = {
   ai: "#7559d6", // violet — clearly "machine-found"
-  blackbaud: "#c98a14", // amber — assignments / due
   todo: "#d0475f", // rose — urgent to-dos
+  chat: "#0e7c86", // deep teal — added by you in Chat
+  uatx: "#bf5700", // burnt orange — UATX (default; each feed has its own below)
 } as const;
+
+/** One color per UATX calendar, so classes / school events / your own stand apart. */
+export const UATX_COLORS: Record<string, string> = {
+  courses: "#bf5700", // burnt orange — classes
+  school: "#8a6d3b", // bronze — school-wide events
+  mine: "#b4307a", // magenta — your own UATX calendar
+};
 
 function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());

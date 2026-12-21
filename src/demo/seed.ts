@@ -6,7 +6,7 @@ import { dateKeyET, etWallTime, inET, nowET } from "@/lib/time";
  * Generated relative to "today" so the calendar always looks lived-in.
  */
 export type DemoEvent = {
-  source: "google" | "ai" | "blackbaud" | "todo";
+  source: "google" | "ai" | "uatx" | "todo";
   externalKey: string;
   sourceLabel: string;
   title: string;
@@ -24,7 +24,7 @@ export type DemoEvent = {
 
 const P = "you@example.com";
 const HS = "student@school.example.org";
-const U = "student@other-school.example.org";
+const U = "student@college.example.edu";
 
 export function demoEvents(anchor: Date = nowET()): DemoEvent[] {
   const out: DemoEvent[] = [];
@@ -66,7 +66,7 @@ export function demoEvents(anchor: Date = nowET()): DemoEvent[] {
   }
 
   // Today: a busy, realistic day with overlaps to exercise the layout.
-  timed(0, 9, 30, 10, 30, { source: "google", sourceLabel: `${P} · Personal`, title: "Coffee with Sam", location: "Blue Bottle" });
+  timed(0, 9, 30, 10, 30, { source: "google", sourceLabel: `${P} · Personal`, title: "Coffee with Jordan", location: "Blue Bottle" });
   timed(0, 10, 0, 11, 0, {
     source: "ai",
     sourceLabel: P,
@@ -85,19 +85,20 @@ export function demoEvents(anchor: Date = nowET()): DemoEvent[] {
     aiQuote: "Your appointment is confirmed for 4:00 PM today.",
   });
   allDay(0, { source: "google", sourceLabel: `${P} · Holidays`, title: "Mom's birthday" });
-  timed(0, 23, 59, 23, 59, {
-    source: "blackbaud",
-    sourceLabel: "Blackbaud",
-    title: "Lab report: Projectile Motion",
-    meta: { className: "AP Physics C", points: 50, type: "Lab", status: "To do" },
+  timed(0, 11, 0, 12, 15, {
+    source: "uatx",
+    sourceLabel: "UATX Courses",
+    title: "WRIT 120-2: Seminar",
+    location: "Classroom 312",
+    meta: { feed: "courses" },
   });
   timed(0, 23, 59, 23, 59, { source: "todo", sourceLabel: "To-Do", title: "Email Mr. Klein about extension", done: false });
 
-  timed(1, 23, 59, 23, 59, {
-    source: "blackbaud",
-    sourceLabel: "Blackbaud",
-    title: "Problem Set 7",
-    meta: { className: "AP Calculus BC", points: 20, type: "Homework", status: "To do" },
+  timed(1, 9, 30, 10, 45, {
+    source: "uatx",
+    sourceLabel: "UATX Courses",
+    title: "SCIM 110: Seminar",
+    meta: { feed: "courses" },
   });
   timed(2, 18, 30, 20, 0, { source: "google", sourceLabel: `${P} · Personal`, title: "Dinner with family", location: "Home" });
   timed(4, 12, 0, 13, 0, {

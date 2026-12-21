@@ -20,15 +20,13 @@ export function DayView({
 }) {
   const top = events.filter(isTopItem);
   const timed = events.filter((e) => !isTopItem(e));
-  const nEvents = events.filter((e) => e.source === "google" || e.source === "ai").length;
-  const nDue = events.filter((e) => e.source === "blackbaud").length;
+  const nEvents = events.filter((e) => e.source === "google" || e.source === "ai" || e.source === "chat" || e.source === "uatx").length;
   const nTodo = events.filter((e) => e.source === "todo").length;
   const isToday = dayKey === todayKey();
   const d = keyToDate(dayKey);
 
   const summary = [
     `${nEvents} event${nEvents === 1 ? "" : "s"}`,
-    nDue ? `${nDue} due` : null,
     nTodo ? `${nTodo} to-do${nTodo === 1 ? "" : "s"}` : null,
   ]
     .filter(Boolean)

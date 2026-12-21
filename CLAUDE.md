@@ -2,7 +2,7 @@
 
 # Master Calendar + To-Do
 
-Personal PWA for one user (you@example.com). It merges 3 Google accounts' calendars, Gmail-detected events (via Claude), and a Blackbaud ICS feed into one calendar, plus a To-Do page whose Urgent items go onto Google Calendar.
+Personal PWA for one user (you@example.com). It merges 3 Google accounts' calendars, Gmail-detected events (via Claude), UATX/Populi feeds, chat-created events, and a To-Do / Daily list into one calendar. The Today tab is the home screen. Phone push notifications, a morning summary, and an iPhone widget are included.
 
 - **Plan and phase checklist:** `docs/PLAN.md` (keep the checklist updated when a phase finishes).
 - **User setup steps:** `docs/SETUP.md`. **School admin request:** `docs/ADMIN-REQUEST.md`.
@@ -24,10 +24,10 @@ Personal PWA for one user (you@example.com). It merges 3 Google accounts' calend
   - Budget caps: Sonnet $0.50, Haiku-only at $1.50, pause at $2.00 per month.
 
 ## Hard rules
-- **Timezone:** everything is `America/New_York`. Use helpers in `src/lib/time.ts`; never rely on the server's local TZ (Vercel runs in UTC).
+- **Timezone:** default `America/New_York`, or the device zone when Automatic is on. Use helpers in `src/lib/time.ts`; never rely on the server's local TZ (Vercel runs in UTC). All-day dates are stored in a fixed zone so they never shift.
 - **Secrets:** env vars only. Never log secrets, tokens, or email bodies (use `src/lib/log.ts`, which redacts).
 - **OAuth refresh tokens:** encrypted with AES-256-GCM (`src/lib/crypto.ts`) before hitting the DB.
-- **School accounts:** read-only (`gmail.readonly`, `calendar.readonly`). Writes go only to the "Auto-added" and "To-Do" calendars in the personal account.
+- **School accounts:** read-only (`gmail.readonly`, `calendar.readonly`). Writes go only to the "Auto-added", "To-Do", and "Chat-added" calendars in the personal account. "Delete" on Google/UATX events only hides them in the app (`events.hidden_at`).
 - **Idempotency:** every job must be idempotent (processed message IDs, `job_runs` keys, `extendedProperties.private.mcId` on created Google events).
 - **Errors:** one failing source must never stop the others. Errors go to `sync_errors` and show on the Status page.
 - **Philosophy:** when in doubt, add the event (and mark it AI-guessed).

@@ -1,10 +1,10 @@
 import type { ExtractedEvent } from "@/lib/ai/schema";
 import { TZDate } from "@date-fns/tz";
-import { etWallTime, nextDateKey } from "@/lib/time";
+import { allDayInstant, etWallTime, nextDateKey } from "@/lib/time";
 
 /**
  * Turn the AI's wall-clock answer into exact instants (pure, tested).
- * A missing time zone always means US Eastern.
+ * A missing time zone means the app time zone (US Eastern unless you switched it).
  *  - Time given → that time, in its own zone if the email gave one
  *    (a 5:50 PM Chicago departure is 6:50 PM Eastern); no end → 1 hour.
  *    Deadlines with a time are a point in time.
@@ -34,7 +34,7 @@ function isZone(z: string | null | undefined): z is string {
   }
 }
 
-/** Wall-clock time in a given zone (default Eastern) → exact instant. */
+/** Wall-clock time in a given zone (default: app time zone) → exact instant. */
 function wall(dateKey: string, h: number, m: number, zone: string | null | undefined): Date {
   if (!isZone(zone)) return etWallTime(dateKey, h, m);
   const [y, mo, d] = dateKey.split("-").map(Number);
@@ -66,5 +66,5 @@ export function eventTimes(
     const due = etWallTime(endDate, 23, 59);
     return { start: due, end: due, allDay: false };
   }
-  return { start: etWallTime(ev.date), end: etWallTime(nextDateKey(endDate)), allDay: true };
+  return { start: allDayInstant(ev.date), end: allDayInstant(nextDateKey(endDate)), allDay: true };
 }

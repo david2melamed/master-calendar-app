@@ -3,10 +3,10 @@
 ## Context
 You have events scattered across 3 Gmail inboxes, 3 sets of Google Calendars, and Blackbaud. This app merges them into one polished calendar (Year/Month/Week/Day), uses Claude to find events in incoming Primary email, and has a To-Do page whose Urgent items land on the calendar. It's a PWA for Mac and iPhone, hosted for free, with about $1/month in AI costs. Philosophy: **add when in doubt**, and mark it AI-guessed.
 
-The project folder `~/master-calendar` is empty, so we start from scratch.
+The project folder `/Users/you/Downloads/master-calendar` is empty, so we start from scratch.
 
 **Verified today:**
-- `other-school.example.org` and `school.example.org` both route mail through Google (MX = aspmx.l.google.com). **Both school accounts are Google Workspace**, so no Microsoft Graph or IMAP code is needed. One Gmail/Calendar code path covers all 3 accounts.
+- `college.example.edu` and `school.example.org` both route mail through Google (MX = aspmx.l.google.com). **Both school accounts are Google Workspace**, so no Microsoft Graph or IMAP code is needed. One Gmail/Calendar code path covers all 3 accounts.
 
 ---
 
@@ -270,7 +270,7 @@ In Phase 1 I'll also try connecting each school account. The result (blocked by 
     - Phase 3: client secret rotated (new secret in .env + Vercel). Old secret still to be **disabled** in Google Cloud → Clients.
     - Note: Google requires a public home page + privacy URL to publish. Stay in **Testing** (7-day tokens) until Phase 3, then set Branding home = APP_URL, privacy = APP_URL/privacy, authorized domain = the vercel.app host, and Publish.
   - [x] Real sign-in + connect you@example.com (9 calendars listed)
-  - [x] Tried school accounts: both blocked (expected). Client ID filled into docs/ADMIN-REQUEST.md. User is contacting SCHOOL IT; Other school dropped as extraneous (removed from CONNECTABLE_EMAILS)
+  - [x] Tried school accounts: both blocked (expected). Client ID filled into docs/ADMIN-REQUEST.md. User is contacting SCHOOL IT; College dropped as extraneous (removed from CONNECTABLE_EMAILS)
   - Create docs/PLAN.md + CLAUDE.md, `git init`, scaffold Next.js/TS/Tailwind/Drizzle.
   - Walk you through Google Cloud, Anthropic, and Supabase setup.
   - Get sign-in working, locked to your email (I'll show a different account being rejected).
@@ -286,7 +286,7 @@ In Phase 1 I'll also try connecting each school account. The result (blocked by 
   - [x] Tests: 41 unit (layout, ET date math, sync mapping…) + 16 end-to-end (demo mode, Mac + iPhone sizes)
   - Deferred by design: Edit/Delete + 5-second Undo for AI events → Phase 5; to-do checkboxes → Phase 6; background sync when the app is closed → Phase 3 (cron)
 - [x] **Phase 3 – Deploy:** _(done Nov 19, 2026)_
-  - [x] Private GitHub repo `<you>/master-calendar` (history checked: no secrets)
+  - [x] Private GitHub repo `you/master-calendar` (history checked: no secrets)
   - [x] Supabase Free (us-east-1, transaction pooler :6543, Data API off, RLS on), migrations applied
   - [x] Vercel Hobby → https://your-app.vercel.app ; 10 env vars (Secret, Production+Preview); every push to `main` auto-deploys
   - [x] Google: production origin + redirect URI, Branding home/privacy/domain, **published "In production"** (no logo), client secret rotated
@@ -307,7 +307,7 @@ In Phase 1 I'll also try connecting each school account. The result (blocked by 
   - [x] History API discovery (first run: last 2 days; expired → 3-day catch-up) into `processed_messages` (idempotent queue, claimed before any AI call)
   - [x] Free filters (Primary only, lists/bulk/automated senders, invites, login codes, sender allow/deny); body cleaned + capped, never logged/stored
   - [x] Haiku 5.5 (low effort, no thinking, structured output) → Sonnet 5.5 second pass for "possible"/low-confidence (server-side fallback); budget caps $0.50 / $1.50 / $2.00 + pause email
-  - [x] ET rules incl. non-Eastern local times (flights, Israel), deadlines → 11:59 PM; dedupe (±2 h & title ≥ 0.6, or same day & shared code like a flight number); update/cancel only app-created events
+  - [x] ET rules incl. non-Eastern local times (flights, other countries), deadlines → 11:59 PM; dedupe (±2 h & title ≥ 0.6, or same day & shared code like a flight number); update/cancel only app-created events
   - [x] Writes only to "Auto-added" (mcId); Google-side edits/deletes mirrored back; batched conflict email (3 quiet minutes)
   - [x] UI: Delete + 5 s undo, Ignore this sender, Settings "Email AI" (spend bar, counts, ignored senders); `npm run pipeline:dry`
   - [x] Real-inbox test found and fixed: Central-time flight placed an hour early; return flight not matched to Google's own copy
@@ -326,6 +326,33 @@ In Phase 1 I'll also try connecting each school account. The result (blocked by 
   - [x] Full check: 92 unit + 16 e2e (×2) pass, production build, live tick
   - [x] README: features, costs, security summary
   - Later / optional: public "portfolio" copy without personal details; drag-and-drop; realtime sync; school account once SCHOOL approves
+- [x] **Phase 8 – Chat to add events + delete/hide:** _(done Nov 20, 2026; user's choices: preview first, own calendar, add-only, floating button)_
+  - [x] New app calendar "Chat-added" (personal account only, deep-teal "Added in Chat" source chip)
+  - [x] `src/lib/chat/`: Haiku 5.5 structured output → wall-clock event (or one follow-up question); code turns it into ET instants with the email AI's rules (no time → all-day, no end → 1 h); corrections re-parse with the current draft
+  - [x] Counts toward the existing budget (purpose `chat`); at the $2.00 pause the chat says so
+  - [x] `POST /api/chat/parse` (preview, writes nothing) and `POST /api/chat/add` (idempotent: one browser id per preview → `mcId chat-<id>`)
+  - [x] UI: floating chat button on Calendar → bottom sheet; preview card with **Add** or type a correction; after adding, the calendar jumps to that day. Chat history stays in the browser; message text never logged
+  - [x] **Delete on any event (user request):** AI/Chat events are deleted everywhere; Google/Blackbaud events get "Delete from this app" (new `events.hidden_at`; Google/Blackbaud untouched; survives re-syncs; "Bring back" in Settings → Hidden events). 5 s undo for both
+  - [x] `npm run chat:try -- "dentist tue 3pm"` tries the AI without writing anything
+  - [x] Tests: 101 unit (9 chat/hide); test timeout raised to 20 s (parallel in-memory DBs)
+- [x] **Phase 9 – Phone notifications:** _(done Dec 15, 2026; user's choices: iPhone, 30 min default + changeable, all timed events)_
+  - [x] Web Push (`web-push`, VAPID keys in env; free). New `push_subscriptions` table (one row per device; removed automatically when the phone says it's gone)
+  - [x] `src/lib/notify/`: timed, not hidden/deleted/cancelled/done events starting within the lead time → one notification each (idempotent `reminder:<eventId>:<start>` in job_runs; a moved event gets a new reminder; failures retry next tick)
+  - [x] New light `/api/cron/reminders` (every 5 min on cron-job.org) + also in the main tick as backup
+  - [x] Service worker shows the notification; tapping opens the calendar
+  - [x] Settings → "Phone notifications": turn on/off for this device, lead time 10/15/30/60, Send test, iPhone Home Screen hint
+  - [x] Tests: 5 unit (window, skips, no repeats, lead change, retry)
+  - [x] User: VAPID keys in Vercel, cron-job.org job, enabled on iPhone (verified)
+- [x] **Blackbaud removed** _(Dec 15, 2026)_: feed turned off, stored assignment events deleted, code removed
+- [x] **UATX (Populi) feeds** _(Dec 15, 2026)_: courses / school / mine, Austin floating times, own filter chips, hide works
+- [ ] **Phase 10 – Today, invites, widget, time zone** _(built Dec 15, 2026)_
+  - [x] Chat invites: Alex (mom), Jordan (dad), "my parents" → Google invites; emails only in `CONTACTS` env, never sent to the AI
+  - [x] Today tab = new home screen: Daily list (To-Do tab, fresh every day, not carried over) + per-day extras (carried over) + schedule + Urgent due
+  - [x] Morning summary push (default 7 AM, Settings → time or Off)
+  - [x] iPhone widget via Scriptable (`/api/widget`, key derived from SESSION_SECRET; `npm run widget:script`)
+  - [x] Automatic time zone: follows the device; all-day dates stored fixed (Eastern) and never move; AI prompts use the current zone
+  - [x] Cleanup: 6 date-stale email tests fixed (clock pinned); Blackbaud code removed. 109 unit tests pass
+  - [ ] User: `CONTACTS` in Vercel; Scriptable widget on the iPhone (docs/SETUP.md §F, §G)
 
 ## 12. Verification (each phase)
 - `npm run test` (Vitest) covers relative dates, dedupe, conflicts, ICS changes/removals, urgent bridge rules, rollover, and cross-check.

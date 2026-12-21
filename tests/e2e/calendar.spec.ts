@@ -20,11 +20,11 @@ test("default view: Week on Mac, Day on iPhone", async ({ page }, info) => {
   await expect(page.getByText("Demo mode")).toBeVisible();
 });
 
-test("Day view shows header, summary, AI-guessed and Blackbaud items", async ({ page }) => {
+test("Day view shows header, summary, AI-guessed and UATX items", async ({ page }) => {
   await page.goto("/calendar?view=day");
   await expect(page.getByText(/\d+ events?/).first()).toBeVisible();
   await expect(page.getByText("AI-guessed").first()).toBeVisible();
-  await expect(page.getByText("Due").first()).toBeVisible();
+  await expect(page.getByText("WRIT 120-2: Seminar").first()).toBeVisible();
   await expect(page.getByLabel("Current time")).toBeVisible();
 });
 

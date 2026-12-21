@@ -9,6 +9,7 @@ import { SESSION_COOKIE, verifySession } from "@/lib/auth/session-token";
  *  - /login and the OAuth routes (needed to sign in)
  *  - /api/cron/*     → protected by CRON_SECRET inside each route
  *  - /api/webhooks/* → protected by verifying Google's signed JWT inside the route
+ *  - /api/widget     → phone widget (data + quick add), protected by a secret token inside the route
  *  - PWA files (manifest, icons, service worker)
  * Every private page/API ALSO checks the session itself (defense in depth).
  */
@@ -19,6 +20,7 @@ const PUBLIC_PREFIXES = [
   "/api/auth/google/callback",
   "/api/cron/",
   "/api/webhooks/",
+  "/api/widget",
   "/manifest.webmanifest",
   "/icons/",
   "/sw.js",

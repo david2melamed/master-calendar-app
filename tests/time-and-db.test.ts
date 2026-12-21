@@ -63,7 +63,7 @@ describe("demo data", () => {
     const anchor = etWallTime("2026-11-19", 12);
     const ev = demoEvents(anchor);
     const today = ev.filter((e) => dateKeyET(e.startAt) === "2026-11-19");
-    expect(new Set(today.map((e) => e.source))).toEqual(new Set(["google", "ai", "blackbaud", "todo"]));
+    expect(new Set(today.map((e) => e.source))).toEqual(new Set(["google", "ai", "uatx", "todo"]));
     expect(today.some((e) => e.aiGuessed)).toBe(true);
     // Unique keys (so seeding twice never duplicates)
     expect(new Set(ev.map((e) => e.externalKey)).size).toBe(ev.length);

@@ -1,11 +1,14 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { AppMark } from "@/components/ui/AppMark";
-import { CalendarIcon, CheckSquareIcon, GearIcon } from "@/components/ui/icons";
+import { CalendarIcon, CheckSquareIcon, GearIcon, SunIcon } from "@/components/ui/icons";
 import { SourceFilterList } from "@/components/calendar/SourceFilter";
+import { applyZoneFromCookie, ZoneSync } from "./ZoneSync";
 
 const NAV = [
+  { href: "/today", label: "Today", Icon: SunIcon },
   { href: "/calendar", label: "Calendar", Icon: CalendarIcon },
   { href: "/todo", label: "To-Do", Icon: CheckSquareIcon },
   { href: "/settings", label: "Settings", Icon: GearIcon },
@@ -16,11 +19,22 @@ const NAV = [
  * Safe-area padding keeps content clear of the iPhone notch and home bar.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
+  applyZoneFromCookie(); // before anything below draws a date
   const path = usePathname();
+  const router = useRouter();
+  // The Home Screen app was installed when it opened on Calendar, and iPhone remembers that.
+  // So when the installed app starts up on /calendar, jump to Today instead (once per launch).
+  useEffect(() => {
+    if (sessionStorage.getItem("mc-launched")) return;
+    sessionStorage.setItem("mc-launched", "1");
+    const installed = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone;
+    if (installed && window.location.pathname === "/calendar" && !window.location.search) router.replace("/today");
+  }, [router]);
   const active = (href: string) => path === href || path.startsWith(href + "/");
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-bg">
+      <ZoneSync />
       <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface md:flex">
         <div className="flex items-center gap-2.5 px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
           <AppMark size={28} />

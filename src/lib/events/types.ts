@@ -1,10 +1,10 @@
 /** What the calendar UI receives for each event (JSON-safe; dates are ISO strings). */
-export type EventSource = "google" | "ai" | "blackbaud" | "todo";
+export type EventSource = "google" | "ai" | "todo" | "chat" | "uatx";
 
 export type CalendarEvent = {
   id: string;
   source: EventSource;
-  /** Filter key: "cal:<calendarId>", "ai", "blackbaud", or "todo". */
+  /** Filter key: "cal:<calendarId>", "ai", "todo", "chat", or "uatx:<feed>". */
   sourceKey: string;
   title: string;
   start: string;
@@ -23,7 +23,7 @@ export type CalendarEvent = {
   gmailLink: string | null;
   meta: Record<string, unknown> | null;
   done: boolean;
-  /** True only for events this app created (AI / To-Do): those can be edited or deleted here. */
+  /** True only for events this app created (AI / To-Do / Chat): those can be edited or deleted here. */
   appOwned: boolean;
 };
 

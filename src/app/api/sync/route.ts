@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
-import { blackbaudOnOpen } from "@/lib/blackbaud/schedule";
+import { uatxOnOpen } from "@/lib/uatx/sync";
 import { lastCalendarSync, syncAllCalendars } from "@/lib/google/calendar-sync";
 
 /**
@@ -16,8 +16,11 @@ export async function POST(req: Request) {
   if (!force && last && Date.now() - +last < 60_000) {
     return NextResponse.json({ skipped: "recent", lastSync: last.toISOString() });
   }
-  // Blackbaud runs alongside; its problems show on the Status page, never block the calendar.
-  const [summary, blackbaud] = await Promise.all([syncAllCalendars(), blackbaudOnOpen().catch(() => "error")]);
+  // UATX feeds run alongside; their problems show on the Status page, never block the calendar.
+  const [summary, uatx] = await Promise.all([
+    syncAllCalendars(),
+    uatxOnOpen().catch(() => "error"),
+  ]);
   const now = await lastCalendarSync();
-  return NextResponse.json({ ...summary, blackbaud, lastSync: now?.toISOString() ?? null });
+  return NextResponse.json({ ...summary, uatx, lastSync: now?.toISOString() ?? null });
 }

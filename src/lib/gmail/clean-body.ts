@@ -1,4 +1,4 @@
-import { clean } from "@/lib/blackbaud/parse";
+import { clean } from "@/lib/text/clean";
 
 /**
  * Turn an email body into short plain text for the AI: HTML stripped,

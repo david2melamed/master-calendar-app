@@ -20,7 +20,7 @@ type Data = { items: Item[]; lists: List[] };
 
 const KEY = ["todos"];
 
-async function api(path: string, method: string, body?: unknown) {
+export async function api(path: string, method: string, body?: unknown) {
   const res = await fetch(path, {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,
@@ -115,6 +115,7 @@ export function TodoApp() {
       </Card>
 
       <h2 className="mb-2 mt-8 text-[13px] font-semibold uppercase tracking-wider text-faint">My Lists</h2>
+      <DailyCard />
       {lists.map((l) => {
         const its = open.filter((i) => i.section === "list" && i.listId === l.id);
         return (
@@ -175,7 +176,7 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function Card(props: { title: string; hint?: string; accent: string; count: number; action?: ReactNode; children: ReactNode }) {
+export function Card(props: { title: string; hint?: string; accent: string; count: number; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="mb-4 overflow-hidden rounded-2xl border border-border bg-bg shadow-sm">
       <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
@@ -194,11 +195,11 @@ function Card(props: { title: string; hint?: string; accent: string; count: numb
   );
 }
 
-function Empty({ children }: { children: ReactNode }) {
+export function Empty({ children }: { children: ReactNode }) {
   return <p className="px-4 py-3 text-sm text-faint">{children}</p>;
 }
 
-function AddBox({ placeholder, onAdd, bare }: { placeholder: string; onAdd: (text: string) => void; bare?: boolean }) {
+export function AddBox({ placeholder, onAdd, bare }: { placeholder: string; onAdd: (text: string) => void; bare?: boolean }) {
   const [text, setText] = useState("");
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -321,5 +322,81 @@ function Row({
         <TrashIcon size={15} />
       </button>
     </div>
+  );
+}
+
+type Daily = { id: string; title: string };
+
+/** The every-day list: shows up fresh on the Today page each day. Edit here = every day from today on. */
+function DailyCard() {
+  const qc = useQueryClient();
+  const q = useQuery<Daily[]>({ queryKey: ["daily"], queryFn: () => api("/api/daily", "GET") });
+  const [error, setError] = useState(false);
+  const run = async (fn: () => Promise<unknown>) => {
+    setError(false);
+    await fn().catch(() => setError(true));
+    await qc.invalidateQueries({ queryKey: ["daily"] });
+    void qc.invalidateQueries({ queryKey: ["today"] });
+  };
+  const items = q.data ?? [];
+  return (
+    <Card title="Daily" hint="Shows up fresh on your Today page every day · doesn't carry over" accent="#7559d6" count={items.length}>
+      <AddBox placeholder="Add an every-day task… (e.g. Gym, Read 20 min)" onAdd={(text) => run(() => api("/api/daily", "POST", { text }))} />
+      {error && <p className="px-4 py-2 text-sm text-danger">Couldn&apos;t save that — please try again.</p>}
+      {items.length ? (
+        items.map((d) => (
+          <DailyRow
+            key={d.id}
+            item={d}
+            onRename={(title) => run(() => api(`/api/daily/${d.id}`, "PATCH", { title }))}
+            onDelete={() => window.confirm(`Stop “${d.title}” showing up every day?`) && run(() => api(`/api/daily/${d.id}`, "DELETE"))}
+          />
+        ))
+      ) : (
+        <Empty>No every-day tasks yet.</Empty>
+      )}
+    </Card>
+  );
+}
+
+function DailyRow({ item, onRename, onDelete }: { item: Daily; onRename: (t: string) => void; onDelete: () => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <div className="group flex items-center gap-3 px-4 py-2.5">
+      <span aria-hidden className="w-5 shrink-0 text-center text-faint">↻</span>
+      <div className="min-w-0 flex-1">
+        {editing ? (
+          <EditInput value={item.title} onDone={(t) => { setEditing(false); if (t && t !== item.title) onRename(t); }} />
+        ) : (
+          <button type="button" onClick={() => setEditing(true)} className="block w-full truncate text-left text-[15px]">
+            {item.title}
+          </button>
+        )}
+      </div>
+      <button
+        type="button"
+        aria-label={`Delete every-day task “${item.title}”`}
+        onClick={onDelete}
+        className="shrink-0 rounded-md p-1 text-faint opacity-60 hover:bg-surface-2 hover:text-danger group-hover:opacity-100"
+      >
+        <TrashIcon size={15} />
+      </button>
+    </div>
+  );
+}
+
+/** Inline title editor: Enter or tapping away saves, Escape cancels. */
+export function EditInput({ value, onDone }: { value: string; onDone: (t: string | null) => void }) {
+  return (
+    <input
+      autoFocus
+      defaultValue={value}
+      onBlur={(e) => onDone(e.target.value.trim() || null)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") onDone(null);
+      }}
+      className="w-full rounded-md bg-surface px-1.5 py-0.5 text-[15px] outline-none ring-1 ring-accent"
+    />
   );
 }

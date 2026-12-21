@@ -252,8 +252,8 @@ async function notifyPausedOnce(total: number) {
   await runOnce(`ai-paused-email:${monthKey()}`, async () => {
     await sendToSelf(
       "Master Calendar: email AI paused for this month",
-      `<p>Your AI spending this month reached <b>$${total.toFixed(2)}</b> (limit $${CAPS.pause.toFixed(2)}), so reading emails for events is paused until next month.</p><p>Your calendars, Blackbaud and To-Do keep working. You can change the limit in <code>src/lib/ai/budget.ts</code>.</p>`,
-      `Your AI spending this month reached $${total.toFixed(2)} (limit $${CAPS.pause.toFixed(2)}), so reading emails is paused until next month. Calendars, Blackbaud and To-Do keep working.`,
+      `<p>Your AI spending this month reached <b>$${total.toFixed(2)}</b> (limit $${CAPS.pause.toFixed(2)}), so reading emails for events is paused until next month.</p><p>Your calendars and To-Do keep working. You can change the limit in <code>src/lib/ai/budget.ts</code>.</p>`,
+      `Your AI spending this month reached $${total.toFixed(2)} (limit $${CAPS.pause.toFixed(2)}), so reading emails is paused until next month. Calendars and To-Do keep working.`,
     );
     return { notified: true };
   }).catch((e) => log.warn("pause email failed", { msg: errMsg(e) }));

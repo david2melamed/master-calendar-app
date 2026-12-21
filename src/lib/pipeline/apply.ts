@@ -111,7 +111,6 @@ async function writeEvent(ctx: EmailContext, ev: ExtractedEvent, t: Times, mcId:
   const g = await upsertAppEvent(
     cal,
     { mcId, title: ev.title, description, location: ev.location, start: t.start, end: t.end, allDay: t.allDay },
-    dateKeyET,
   );
 
   const db = await getDb();
@@ -203,7 +202,7 @@ async function queueConflicts(row: EventRow) {
   if (row.allDay || +row.startAt === +row.endAt) return; // all-day & deadlines don't "clash"
   const me = slot(row);
   const clashes = (await nearby({ start: row.startAt, end: row.endAt, allDay: false }, 0)).filter(
-    (e) => e.id !== row.id && e.source !== "blackbaud" && overlaps(me, slot(e)),
+    (e) => e.id !== row.id && overlaps(me, slot(e)),
   );
   if (!clashes.length) return;
   const db = await getDb();
